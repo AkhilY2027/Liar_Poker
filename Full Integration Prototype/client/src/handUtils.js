@@ -53,6 +53,10 @@ export function rankLabel(rank) {
   return RANK_LABELS[Number(rank)] || String(rank);
 }
 
+function shortRankLabel(rank) {
+  return rank > 10 ? rankLabel(rank)[0] : String(rank);
+}
+
 export function handTypeLabel(type) {
   return TYPE_LABELS[type] || type;
 }
@@ -95,7 +99,7 @@ export function formatHand(hand) {
     return `${rankLabel(ranks[0])}-high straight`;
   }
   if (hand.type === "FLUSH") {
-    const top = ranks.slice(0, 2).map(rankLabel).join("-");
+    const top = ranks.map(ranks.length >= 3 ? shortRankLabel : rankLabel).join("-");
     return `${top} high ${suit}`;
   }
   if (hand.type === "STRAIGHT_FLUSH") {
@@ -136,6 +140,39 @@ export function compareHandsSimple(a, b) {
   }
 
   return 0;
+}
+
+export function isFlushSelectionCompletable(ranks) {
+  if (ranks.length < 1 || ranks.length > 5 || new Set(ranks).size !== ranks.length) {
+    return false;
+  }
+  if (ranks.some((rank) => !Number.isInteger(rank) || rank < 2 || rank > 14)) {
+    return false;
+  }
+  return Math.min(...ranks) - 2 >= 5 - ranks.length;
+}
+
+export function canBuildFlush(ranks, currentBid) {
+  if (!isFlushSelectionCompletable(ranks)) {
+    return false;
+  }
+
+  // A matching prefix can still win on a later rank. Try the strongest
+  // lower cards that could complete these declared highs.
+  const strongest = [...ranks];
+  for (let rank = Math.min(...ranks) - 1; strongest.length < 5; rank -= 1) {
+    strongest.push(rank);
+  }
+  return compareHandsSimple({ type: "FLUSH", primaryRanks: strongest }, currentBid) > 0;
+}
+
+export function nextFlushRank(ranks, currentBid) {
+  for (let rank = 2; rank <= 14; rank += 1) {
+    if (canBuildFlush([...ranks, rank], currentBid)) {
+      return rank;
+    }
+  }
+  return null;
 }
 
 export function cardImageName(card) {

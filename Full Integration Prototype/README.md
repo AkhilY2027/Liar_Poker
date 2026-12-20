@@ -2,6 +2,8 @@
 
 Real-time multiplayer Liar's Poker prototype with a React frontend and Node.js + Socket.IO backend.
 
+See [Game logic and rules](GAME_LOGIC.md) for how to play, how challenges are settled, and which rules to preserve when changing the game.
+
 ## Structure
 
 - server/: authoritative game rules, bid validation, and websocket events
@@ -101,7 +103,7 @@ Additional events used:
 ## Notes
 
 - Server is source of truth for all rules.
-- No client-side bid hierarchy enforcement is used.
+- The client filters bid choices. The server makes the final decision on every move.
 - Open multiple browser windows to simulate multiple players.
 
 ## Robustness Features

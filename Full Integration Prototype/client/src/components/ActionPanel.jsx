@@ -3,35 +3,17 @@ import {
   HAND_STRENGTH,
   HAND_TYPES,
   SUITS,
+  canBuildFlush,
   compareHandsSimple,
   handTypeLabel,
+  isFlushSelectionCompletable,
   needsSuit,
+  nextFlushRank,
   rankLabel,
   requiredRankSpec,
 } from "../handUtils";
 
 const RANKS = Array.from({ length: 13 }, (_, i) => i + 2);
-
-function isFlushSelectionCompletable(ranks) {
-  if (!Array.isArray(ranks) || !ranks.length) {
-    return false;
-  }
-
-  const normalized = ranks.map((rank) => Number(rank));
-  if (normalized.some((rank) => !Number.isInteger(rank) || rank < 2 || rank > 14)) {
-    return false;
-  }
-
-  const unique = new Set(normalized);
-  if (unique.size !== normalized.length) {
-    return false;
-  }
-
-  const lowestDeclared = Math.min(...normalized);
-  const neededLowerCards = 5 - normalized.length;
-  const availableLowerCards = Math.max(0, lowestDeclared - 2);
-  return availableLowerCards >= neededLowerCards;
-}
 
 function rankOptionsForType(type) {
   if (type === "STRAIGHT" || type === "STRAIGHT_FLUSH") {
@@ -153,28 +135,10 @@ function ActionPanel({
     return false;
   }, [draftBid]);
 
-  const canAddRank = useMemo(() => {
-    if (!spec || spec.mode !== "variable" || primaryRanks.length >= spec.max) {
-      return false;
-    }
+  const firstFlushRank = nextFlushRank([], currentBid);
+  const additionalRank = type === "FLUSH" ? nextFlushRank(primaryRanks, currentBid) : null;
 
-    if (!currentBid || !type) {
-      return true;
-    }
-
-    return RANKS.some((candidateRank) => {
-      const nextDraft = {
-        type,
-        primaryRanks: [...primaryRanks, candidateRank],
-        suit: needsSuit(type) ? suit : null,
-      };
-      if (type === "FLUSH" && !isFlushSelectionCompletable(nextDraft.primaryRanks)) {
-        return false;
-      }
-      return compareHandsSimple(nextDraft, currentBid) > 0;
-    });
-  }, [currentBid, primaryRanks, spec, suit, type]);
-
+  const canSubmit = isMyTurn && draftBid && !isLowerOrEqualBid && !hasInvalidShape && (!needsSuit(type) || suit);
   const submitText = type ? submitLabel : "Bid a hand";
 
   function isRankOptionDisabled(index, value) {
@@ -183,8 +147,8 @@ function ActionPanel({
     }
 
     const nextRanks = primaryRanks.map((rank, i) => (i === index ? Number(value) : rank));
-    if (type === "FLUSH" && !isFlushSelectionCompletable(nextRanks)) {
-      return true;
+    if (type === "FLUSH") {
+      return !canBuildFlush(nextRanks, currentBid);
     }
 
     if (!currentBid) {
@@ -209,11 +173,11 @@ function ActionPanel({
     });
   }
 
-  function addRank() {
-    if (!spec || spec.mode !== "variable" || !canAddRank) {
-      return;
+  function selectType(nextType) {
+    setType(nextType);
+    if (nextType === "FLUSH" && firstFlushRank !== null) {
+      setPrimaryRanks([firstFlushRank]);
     }
-    setPrimaryRanks((prev) => (prev.length < spec.max ? [...prev, 2] : prev));
   }
 
   function removeRank(index) {
@@ -225,7 +189,7 @@ function ActionPanel({
 
   function submit(event) {
     event.preventDefault();
-    if (!draftBid || isLowerOrEqualBid || hasInvalidShape) {
+    if (!canSubmit) {
       return;
     }
     onPlaceBid(draftBid);
@@ -237,13 +201,16 @@ function ActionPanel({
       <form className="form" onSubmit={submit}>
         <label>
           Hand Type
-          <select value={type} onChange={(event) => setType(event.target.value)}>
+          <select value={type} onChange={(event) => selectType(event.target.value)}>
             <option value="">Select hand type</option>
             {HAND_TYPES.map((item) => (
               <option
                 key={item}
                 value={item}
-                disabled={Boolean(currentBid) && (HAND_STRENGTH[item] || 1) < (HAND_STRENGTH[currentBid.type] || 1)}
+                disabled={
+                  (currentBid && HAND_STRENGTH[item] < HAND_STRENGTH[currentBid.type]) ||
+                  (item === "FLUSH" && firstFlushRank === null)
+                }
               >
                 {handTypeLabel(item)}
               </option>
@@ -271,7 +238,12 @@ function ActionPanel({
               </div>
             ))}
             {spec && spec.mode === "variable" ? (
-              <button type="button" className="ghost" onClick={addRank} disabled={!canAddRank}>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setPrimaryRanks([...primaryRanks, additionalRank])}
+                disabled={additionalRank === null}
+              >
                 Add rank
               </button>
             ) : null}
@@ -293,7 +265,7 @@ function ActionPanel({
         ) : null}
 
         <div className="buttonRow">
-          <button type="submit" disabled={!isMyTurn || !draftBid || isLowerOrEqualBid || hasInvalidShape}>
+          <button type="submit" disabled={!canSubmit}>
             {submitText}
           </button>
           {showCallButton ? (
@@ -302,7 +274,13 @@ function ActionPanel({
             </button>
           ) : null}
         </div>
-        {isLowerOrEqualBid ? <p className="error">Bid must be strictly higher than the current bid.</p> : null}
+        {isLowerOrEqualBid && (
+          additionalRank !== null ? (
+            <p className="muted">Add a rank or raise a selected rank to beat the current flush.</p>
+          ) : (
+            <p className="error">Bid must be strictly higher than the current bid.</p>
+          )
+        )}
         {hasInvalidShape && draftBid?.type === "FLUSH" ? (
           <p className="error">Selected flush highs cannot be completed to a 5-card flush.</p>
         ) : null}

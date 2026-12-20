@@ -83,6 +83,7 @@ function App() {
   }, [myPlayer?.displayName, myPlayer?.name, roleLabel]);
 
   const isRevealPhase = game.gameState === "reveal";
+  const compactFlush = game.currentBid?.type === "FLUSH" && game.currentBid.primaryRanks.length >= 3;
   const winnerId = game?.roundResult?.winnerId || null;
   const loserId = game?.roundResult?.loserId || null;
   const winningCardKeys = useMemo(() => new Set(game?.roundResult?.winningCardKeys || []), [game?.roundResult?.winningCardKeys]);
@@ -241,7 +242,9 @@ function App() {
                 <div className="centerColumn">
                   <div className="challengeCard">
                     <p className="challengeTitle">CURRENT CHALLENGE</p>
-                    <p className="challengeValue">{formatHand(game.currentBid)}</p>
+                    <p className={compactFlush ? "challengeValue compactFlush" : "challengeValue"}>
+                      {formatHand(game.currentBid)}
+                    </p>
                     <p className="challengeSub">
                       {currentTurnPlayer
                         ? `${

@@ -1,12 +1,8 @@
-11. LAN Play/Website
-- How do we want to play this across devices
-- Perhaps convert it to C/C++
-- https://render.com/docs/web-services
-
-Other Notes:
-- Apparently have a functionality for multiple games to be played (create_game, game_created at socketServer:47)
+15. Create functionality for multiple games/lobbies to be played (create_game, game_created at socketServer:47)
+16. Create a bot that can be inserted into any match that will play along with the player
 
 ## Bugs:
+- 
 
 ## Completed:
 8. Should have a limit of 8 players
@@ -61,3 +57,8 @@ Bug: If "loser" of liar game gets more than max cards, then they may not be push
 	Looking at behavior, loser just gets reset to three – not necessarily becoming viewer if someone is in waiting room
 	Of course, this only happens if total players <= 8, otherwise, can just have player replay with 3 cards
 		Maybe have it as options in game options?
+11. LAN Play/Website
+- How do we want to play this across devices
+- Perhaps convert it to C/C++
+- https://render.com/docs/web-services
+Bug: When asserting a five hand flush, it will not accurately display + Next player cannot properly play the next higher flush

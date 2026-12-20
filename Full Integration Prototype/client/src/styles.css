@@ -253,6 +253,7 @@ body {
 }
 
 .challengeCard {
+  container-type: inline-size;
   width: 100%;
   max-width: 440px;
   height: 37.5vh;
@@ -278,6 +279,12 @@ body {
   font-family: "Orbitron", sans-serif;
   font-size: clamp(1.9rem, 4.8vw, 3.8rem);
   color: #9ad8ff;
+}
+
+.challengeValue.compactFlush {
+  font-size: clamp(1rem, 10cqi, min(2.75rem, 5.5vh));
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .challengeSub,
@@ -386,7 +393,8 @@ body {
 
 .turnComposer .card {
   height: 100%;
-  overflow: hidden;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .composerLabel {
